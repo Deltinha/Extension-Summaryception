@@ -1064,10 +1064,7 @@ async function summarizeOneBatch(visibleTurns) {
         log(`Summarizing ${batch.length} assistant turns (indices ${startIdx}–${endIdx})`);
 
         if (!store.layers[0]) store.layers[0] = [];
-        const passageStart = Math.max(
-            batch[0].index,
-            store.summarizedUpTo < 0 ? 0 : store.summarizedUpTo + 1
-        );
+        const passageStart = store.summarizedUpTo < 0 ? 0 : store.summarizedUpTo + 1;
 
         // ─── SANITY CHECK ───
         if (passageStart > endIdx) {
@@ -1177,10 +1174,7 @@ async function summarizeOneBatchFromTurns(visibleTurns) {
     if (!store.layers[0]) store.layers[0] = [];
 
     // ─── Start from the message AFTER the last summarized one ───
-    const passageStart = Math.max(
-        batch[0].index,
-        store.summarizedUpTo < 0 ? 0 : store.summarizedUpTo + 1
-    );
+    const passageStart = store.summarizedUpTo < 0 ? 0 : store.summarizedUpTo + 1;
 
     trace('  passageStart:', passageStart, 'endIdx:', endIdx);
 
