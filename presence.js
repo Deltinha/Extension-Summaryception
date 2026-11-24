@@ -380,13 +380,26 @@ function buildPresencePassage(chat, startIdx, endIdx, charAvatar) {
     return lines.join('\n');
 }
 
-function assembleSummaryBlockForMember(avatar) {
+function collectSnippetTexts(store) {
+    const texts = [];
+    if (!store || !Array.isArray(store.layers)) return texts;
+    for (let i = store.layers.length - 1; i >= 0; i--) {
+        const layer = store.layers[i];
+        if (!layer || layer.length === 0) continue;
+        for (const sn of layer) texts.push(sn.text);
+    }
+    return texts;
+}
+
+// Same numbered-list format as assembleSummaryBlock() in index.js.
+function formatSummaryBlock(texts) {
+    if (texts.length === 0) return '';
     const s = ctx.getSettings();
-    const store = getMemberStore(avatar);
-    if (!store || !store.layers || store.layers.every(l => !l || l.length === 0)) return '';
-    const context = buildFullContextForStore(store);
-    if (context === '(none yet)') return '';
-    return s.injectionTemplate.replace('{{summary}}', context);
+    return s.injectionTemplate.replace('{{summary}}', texts.map((text, i) => `  ${i + 1}. ${text}`).join('\n'));
+}
+
+function assembleSummaryBlockForMember(avatar) {
+    return formatSummaryBlock(collectSnippetTexts(getMemberStore(avatar)));
 }
 
 function getMembersWithStores() {
@@ -427,21 +440,11 @@ function initPresence(context) {
             const key = `group:${groupId}:member:${avatar}`;
             const store = root?.memories?.[key];
 
-            const s = ctx.getSettings();
-            const snippets = [];
-            if (store && store.layers) {
-                for (let i = store.layers.length - 1; i >= 0; i--) {
-                    const layer = store.layers[i];
-                    if (!layer || layer.length === 0) continue;
-                    for (const sn of layer) {
-                        snippets.push(sn.text);
-                    }
-                }
-            }
-
-            if (snippets.length > 0) {
-                const summaryBlock = s.injectionTemplate.replace('{{summary}}', snippets.join(' '));
-                stCtx.setExtensionPrompt(ctx.MODULE_NAME, summaryBlock, 1, 9999, false, 0);
+            const summaryBlock = formatSummaryBlock(collectSnippetTexts(store));
+            if (summaryBlock) {
+                const T = ctx.TUNING;
+                stCtx.setExtensionPrompt(ctx.MODULE_NAME, summaryBlock,
+                    T.injectionPosition, T.injectionDepth, T.injectionScan, T.injectionRole);
             } else {
                 stCtx.setExtensionPrompt(ctx.MODULE_NAME, '', 1, 0, false, 0);
             }
