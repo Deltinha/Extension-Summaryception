@@ -500,6 +500,7 @@ export {
     getMemberStore,
     getMemberStoreKey,
     summarizeForMember,
+    maybeSummarizeForMember,
     runParallelMemberCatchup,
     assembleSummaryBlockForMember,
     getMembersWithStores,
