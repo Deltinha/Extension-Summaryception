@@ -31,7 +31,8 @@ function isPresenceGroupMode() {
 
 function isOmniscientMember(avatar) {
     const { chatMetadata } = SillyTavern.getContext();
-    return chatMetadata.ignore_presence?.includes(avatar) ?? false;
+    // A member in Presence's 'ignore' mode sees every message.
+    return chatMetadata.presence_extension?.char_mode?.[avatar] === 'ignore';
 }
 
 function getGroupMembers() {
